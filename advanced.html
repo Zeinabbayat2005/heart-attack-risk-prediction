@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>پلتفرم سه‌بعدی ارزیابی خطر حمله قلبی</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Tahoma',sans-serif}
+  :root{
+    --glass:rgba(40,52,88,0.45);
+    --stroke:rgba(160,180,240,0.22);
+    --accent:#ff4d6d;
+    --accent2:#ff8fa3;
+    --cyan:#4ff0ff;
+    --green:#34e8b0;
+    --text:#f2f5ff;
+    --muted:#a8b4d4;
+  }
+  html,body{height:100%;overflow:hidden}
+  body{
+    background:
+      radial-gradient(circle at 20% 15%,#2a3a6e 0%,transparent 45%),
+      radial-gradient(circle at 85% 85%,#5a2a55 0%,transparent 45%),
+      radial-gradient(circle at 50% 50%,#1a2344 0%,#0f1428 60%,#080b18 100%);
+    color:var(--text);position:relative;
+  }
+
+  #bg3d{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .glow-orb{position:fixed;border-radius:50%;filter:blur(100px);z-index:0;pointer-events:none;animation:float 14s ease-in-out infinite}
+  .orb1{width:460px;height:460px;background:rgba(255,77,109,0.28);top:-140px;right:-100px}
+  .orb2{width:400px;height:400px;background:rgba(79,240,255,0.20);bottom:-140px;left:-120px;animation-delay:-7s}
+  .orb3{width:320px;height:320px;background:rgba(180,120,255,0.18);top:40%;left:35%;animation-delay:-3s}
+  @keyframes float{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-25px)}}
+
+  .wrap{
+    position:relative;z-index:2;
+    height:100vh;max-width:1320px;margin:0 auto;
+    padding:14px 22px;
+    display:flex;flex-direction:column;gap:10px;
+  }
+
+  header{text-align:center;flex-shrink:0}
+  .badge{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:4px 12px;border-radius:50px;
+    background:var(--glass);border:1px solid var(--stroke);
+    backdrop-filter:blur(14px);font-size:11px;color:var(--muted);
+    margin-bottom:6px;
+  }
+  .badge .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 12px var(--accent);animation:blink 1.6s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+
+  h1{
+    font-size:clamp(18px,2.3vw,26px);font-weight:900;line-height:1.2;
+    background:linear-gradient(120deg,#fff 15%,#ffb3c1 45%,#7ff5ff 90%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    letter-spacing:-.6px;
+  }
+  header p{color:var(--muted);margin-top:4px;font-size:11.5px}
+
+  .grid{display:grid;grid-template-columns:1.35fr .65fr;gap:18px;flex:1;min-height:0}
+  @media(max-width:980px){
+    html,body{overflow:auto}
+    .wrap{height:auto}
+    .grid{grid-template-columns:1fr}
+  }
+
+  .card{
+    background:var(--glass);border:1px solid var(--stroke);border-radius:20px;
+    backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+    box-shadow:0 20px 60px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);
+    padding:16px 18px;position:relative;overflow:hidden;
+    display:flex;flex-direction:column;min-height:0;
+  }
+  .card::before{
+    content:'';position:absolute;inset:0;border-radius:20px;pointer-events:none;
+    background:linear-gradient(135deg,rgba(255,77,109,.12),transparent 45%,rgba(79,240,255,.10));
+  }
+  .card-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;
+    padding-bottom:10px;border-bottom:1px solid var(--stroke);position:relative;z-index:1;flex-shrink:0}
+  .card-head .ic{
+    width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(135deg,rgba(255,77,109,.3),rgba(255,77,109,.08));
+    border:1px solid rgba(255,77,109,.4);font-size:16px;
+  }
+  .card-head h2{font-size:13.5px;font-weight:800}
+  .card-head small{display:block;color:var(--muted);font-weight:500;font-size:10px;margin-top:1px}
+
+  /* فرم: ۱۹ فیلد در ۲ ستون فشرده — قابل اسکرول درونی فقط اگر لازم شد */
+  .fields{
+    display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;
+    position:relative;z-index:1;flex:1;min-height:0;
+    overflow-y:auto;padding-left:4px;
+  }
+  .fields::-webkit-scrollbar{width:6px}
+  .fields::-webkit-scrollbar-thumb{background:rgba(160,180,240,.25);border-radius:4px}
+
+  .field{display:flex;flex-direction:column;gap:3px;position:relative}
+  .field label{
+    font-size:11px;color:var(--muted);font-weight:700;
+    display:flex;justify-content:space-between;align-items:center;gap:6px;
+  }
+  .field label .u{color:var(--cyan);opacity:.85;font-weight:500;font-size:9.5px}
+  .field .lbl-right{display:flex;align-items:center;gap:5px}
+
+  .info-btn{
+    width:16px;height:16px;border-radius:50%;
+    background:rgba(79,240,255,.15);border:1px solid rgba(79,240,255,.4);
+    color:var(--cyan);font-size:10px;font-weight:900;cursor:pointer;
+    display:grid;place-items:center;transition:.2s;flex-shrink:0;
+    font-family:serif;line-height:1;
+  }
+  .info-btn:hover{background:rgba(79,240,255,.3);transform:scale(1.15)}
+
+  .info-pop{
+    display:none;position:absolute;top:100%;right:0;left:0;
+    background:rgba(15,22,44,.98);border:1px solid rgba(79,240,255,.35);
+    border-radius:10px;padding:10px 12px;font-size:11px;line-height:1.7;
+    color:#d8e2ff;margin-top:5px;z-index:50;
+    box-shadow:0 10px 30px rgba(0,0,0,.6);
+    backdrop-filter:blur(10px);
+  }
+  .info-pop.show{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .info-pop strong{color:var(--cyan)}
+
+  .field input{
+    background:rgba(12,18,36,.75);border:1px solid var(--stroke);border-radius:9px;
+    padding:7px 10px;color:var(--text);font-size:12.5px;outline:none;transition:.22s;
+  }
+  .field input:focus{
+    border-color:var(--accent);box-shadow:0 0 0 2px rgba(255,77,109,.2),0 0 14px rgba(255,77,109,.3);
+    background:rgba(20,28,52,.9);
+  }
+  .field input::placeholder{color:#5a6688}
+
+  .btn{
+    position:relative;z-index:1;width:100%;margin-top:10px;padding:11px;border:none;
+    border-radius:11px;cursor:pointer;font-size:14px;font-weight:800;color:#fff;
+    background:linear-gradient(135deg,#ff4d6d,#ff6b88 50%,#ff9fb2);
+    box-shadow:0 8px 26px rgba(255,77,109,.45),inset 0 1px 0 rgba(255,255,255,.3);
+    display:flex;align-items:center;justify-content:center;gap:8px;transition:.25s;
+    letter-spacing:.2px;flex-shrink:0;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(255,77,109,.6)}
+  .btn:active{transform:translateY(0)}
+  .btn svg{width:17px;height:17px}
+
+  .result{
+    border-radius:20px;padding:22px 20px;text-align:center;
+    flex:1;min-height:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;
+    background:var(--glass);border:1px solid var(--stroke);
+    backdrop-filter:blur(22px);transition:.5s;position:relative;overflow:hidden;
+  }
+  .result.high{border-color:rgba(255,77,109,.6);background:linear-gradient(160deg,rgba(255,77,109,.18),rgba(40,52,88,.5))}
+  .result.low{border-color:rgba(52,232,176,.55);background:linear-gradient(160deg,rgba(52,232,176,.15),rgba(40,52,88,.5))}
+
+  .res-icon{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:40px;
+    background:rgba(79,240,255,.1);border:1px solid var(--stroke)}
+  .result.high .res-icon{background:rgba(255,77,109,.15);animation:beat 1.3s infinite}
+  .result.low .res-icon{background:rgba(52,232,176,.15)}
+  @keyframes beat{0%,100%{transform:scale(1)}25%{transform:scale(1.12)}40%{transform:scale(1)}60%{transform:scale(1.08)}}
+
+  .res-title{font-size:22px;font-weight:900;letter-spacing:-.5px}
+  .result.high .res-title{color:var(--accent2)}
+  .result.low .res-title{color:var(--green)}
+  .res-sub{color:var(--muted);font-size:12px;line-height:1.8;max-width:320px}
+
+  .ph{color:var(--muted);font-size:12.5px;line-height:1.9;text-align:center}
+  .ph .big{font-size:44px;opacity:.45;display:block;margin-bottom:6px}
+
+  .meter{margin-top:8px;width:100%;max-width:300px}
+  .meter .lbl{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-bottom:5px}
+  .bar{height:9px;border-radius:8px;position:relative;overflow:hidden;
+    background:linear-gradient(270deg,#34e8b0,#ffd23a,#ff4d6d)}
+  .bar .fill{position:absolute;inset:0;background:rgba(15,22,44,.88);border-radius:8px;
+    transform-origin:right;transition:transform .9s ease}
+
+  footer{text-align:center;color:#6a7898;font-size:10.5px;flex-shrink:0}
+</style>
+</head>
+<body>
+
+<canvas id="bg3d"></canvas>
+<div class="glow-orb orb1"></div>
+<div class="glow-orb orb2"></div>
+<div class="glow-orb orb3"></div>
+
+<div class="wrap">
+  <header>
+    <div class="badge"><span class="dot"></span> موتور تحلیل مبتنی بر درخت تصمیم بالینی</div>
+    <h1>پلتفرم سه‌بعدی ارزیابی خطر حمله قلبی</h1>
+    <p>۱۹ پارامتر بالینی — روی آیکون «؟» هر فیلد بزنید تا توضیح آن را ببینید.</p>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-head">
+        <div class="ic">🫀</div>
+        <div>
+          <h2>پارامترهای بالینی کامل</h2>
+          <small>۱۹ ویژگی استفاده‌شده در درخت تصمیم</small>
+        </div>
+      </div>
+
+      <form id="form" class="fields">
+        <!-- 1 -->
+        <div class="field">
+          <label><span class="lbl-right">وارونگی موج T
+            <button type="button" class="info-btn" data-tip="t">?</button></span>
+            <span class="u">t_wave_inversion</span></label>
+          <input type="number" step="any" name="t_wave_inversion" placeholder="0.45" required>
+          <div class="info-pop" data-pop="t"><strong>وارونگی موج T:</strong> معکوس شدن موج T در نوار قلب؛ نشانه احتمالی کمبود خون عضله قلب. مقدار عددی شدت آن را نشان می‌دهد.</div>
+        </div>
+        <!-- 2 -->
+        <div class="field">
+          <label><span class="lbl-right">فاصله QT
+            <button type="button" class="info-btn" data-tip="q">?</button></span>
+            <span class="u">qt_interval (ms)</span></label>
+          <input type="number" step="any" name="qt_interval" placeholder="420" required>
+          <div class="info-pop" data-pop="q"><strong>فاصله QT:</strong> زمان بین شروع Q تا پایان T (میلی‌ثانیه). QT طولانی = خطر آریتمی.</div>
+        </div>
+        <!-- 3 -->
+        <div class="field">
+          <label><span class="lbl-right">نسبت LF/HF
+            <button type="button" class="info-btn" data-tip="l">?</button></span>
+            <span class="u">lf_hf_ratio</span></label>
+          <input type="number" step="any" name="lf_hf_ratio" placeholder="2.0" required>
+          <div class="info-pop" data-pop="l"><strong>نسبت LF/HF:</strong> از تحلیل تغییرپذیری ضربان قلب؛ نسبت بالا = غلبه سیستم سمپاتیک (استرس) و خطر قلبی بالاتر.</div>
+        </div>
+        <!-- 4 -->
+        <div class="field">
+          <label><span class="lbl-right">دامنه موج P
+            <button type="button" class="info-btn" data-tip="p">?</button></span>
+            <span class="u">p_wave_amplitude</span></label>
+          <input type="number" step="any" name="p_wave_amplitude" placeholder="0.15" required>
+          <div class="info-pop" data-pop="p"><strong>دامنه موج P:</strong> ارتفاع موج P (فعالیت دهلیزها). بزرگ‌بودن آن می‌تواند نشانه بزرگ شدن دهلیز چپ باشد.</div>
+        </div>
+        <!-- 5 -->
+        <div class="field">
+          <label><span class="lbl-right">بالا رفتگی ST
+            <button type="button" class="info-btn" data-tip="st">?</button></span>
+            <span class="u">st_elevation</span></label>
+          <input type="number" step="any" name="st_elevation" placeholder="0.1" required>
+          <div class="info-pop" data-pop="st"><strong>بالا رفتگی ST:</strong> بالا رفتن قطعه ST در نوار قلب؛ از نشانه‌های کلاسیک سکته قلبی حاد.</div>
+        </div>
+        <!-- 6 -->
+        <div class="field">
+          <label><span class="lbl-right">ضربان قلب
+            <button type="button" class="info-btn" data-tip="hr">?</button></span>
+            <span class="u">heart_rate (bpm)</span></label>
+          <input type="number" step="any" name="heart_rate" placeholder="80" required>
+          <div class="info-pop" data-pop="hr"><strong>ضربان قلب:</strong> تعداد ضربان در دقیقه. ضربان بسیار بالا یا پایین می‌تواند هشدار باشد.</div>
+        </div>
+        <!-- 7 -->
+        <div class="field">
+          <label><span class="lbl-right">فشار سیستولیک
+            <button type="button" class="info-btn" data-tip="bps">?</button></span>
+            <span class="u">blood_pressure_sys</span></label>
+          <input type="number" step="any" name="blood_pressure_sys" placeholder="120" required>
+          <div class="info-pop" data-pop="bps"><strong>فشار سیستولیک:</strong> عدد بالای فشار خون؛ فشار هنگام انقباض قلب.</div>
+        </div>
+        <!-- 8 -->
+        <div class="field">
+          <label><span class="lbl-right">فشار دیاستولیک
+            <button type="button" class="info-btn" data-tip="bpd">?</button></span>
+            <span class="u">blood_pressure_dia</span></label>
+          <input type="number" step="any" name="blood_pressure_dia" placeholder="80" required>
+          <div class="info-pop" data-pop="bpd"><strong>فشار دیاستولیک:</strong> عدد پایین فشار خون؛ فشار هنگام استراحت قلب.</div>
+        </div>
+        <!-- 9 -->
+        <div class="field">
+          <label><span class="lbl-right">مدت QRS
+            <button type="button" class="info-btn" data-tip="qrs">?</button></span>
+            <span class="u">qrs_duration (ms)</span></label>
+          <input type="number" step="any" name="qrs_duration" placeholder="100" required>
+          <div class="info-pop" data-pop="qrs"><strong>مدت QRS:</strong> زمان هدایت الکتریکی در بطن‌ها. طولانی‌بودن آن می‌تواند نشانه اختلال هدایت باشد.</div>
+        </div>
+        <!-- 10 -->
+        <div class="field">
+          <label><span class="lbl-right">SDNN
+            <button type="button" class="info-btn" data-tip="sdnn">?</button></span>
+            <span class="u">sdnn (ms)</span></label>
+          <input type="number" step="any" name="sdnn" placeholder="50" required>
+          <div class="info-pop" data-pop="sdnn"><strong>SDNN:</strong> شاخص تغییرپذیری ضربان قلب. مقدار پایین‌تر = تنظیم عصبی ضعیف‌تر و خطر بالاتر.</div>
+        </div>
+        <!-- 11 -->
+        <div class="field">
+          <label><span class="lbl-right">فاصله PR
+            <button type="button" class="info-btn" data-tip="pr">?</button></span>
+            <span class="u">pr_interval (ms)</span></label>
+          <input type="number" step="any" name="pr_interval" placeholder="160" required>
+          <div class="info-pop" data-pop="pr"><strong>فاصله PR:</strong> زمان بین فعالیت دهلیز و بطن. طولانی‌بودن = اختلال هدایت (بلوک قلبی).</div>
+        </div>
+        <!-- 12 -->
+        <div class="field">
+          <label><span class="lbl-right">شاخص توده بدنی
+            <button type="button" class="info-btn" data-tip="bmi">?</button></span>
+            <span class="u">BMI</span></label>
+          <input type="number" step="any" name="bmi" placeholder="25" required>
+          <div class="info-pop" data-pop="bmi"><strong>BMI:</strong> نسبت وزن به قد. چاقی از عوامل خطر مهم بیماری قلبی است.</div>
+        </div>
+        <!-- 13 -->
+        <div class="field">
+          <label><span class="lbl-right">کراتینین
+            <button type="button" class="info-btn" data-tip="cr">?</button></span>
+            <span class="u">creatinine (mg/dL)</span></label>
+          <input type="number" step="any" name="creatinine" placeholder="1.0" required>
+          <div class="info-pop" data-pop="cr"><strong>کراتینین:</strong> شاخص عملکرد کلیه. اختلال کلیه با بیماری قلبی مرتبط است.</div>
+        </div>
+        <!-- 14 -->
+        <div class="field">
+          <label><span class="lbl-right">تغییرپذیری RR
+            <button type="button" class="info-btn" data-tip="rr">?</button></span>
+            <span class="u">rr_variability</span></label>
+          <input type="number" step="any" name="rr_variability" placeholder="80" required>
+          <div class="info-pop" data-pop="rr"><strong>تغییرپذیری RR:</strong> میزان نوسان فاصله بین ضربان‌ها. تغییرپذیری خیلی کم یا زیاد می‌تواند هشدار باشد.</div>
+        </div>
+        <!-- 15 -->
+        <div class="field">
+          <label><span class="lbl-right">آنزیم ALT
+            <button type="button" class="info-btn" data-tip="alt">?</button></span>
+            <span class="u">alt_enzyme</span></label>
+          <input type="number" step="any" name="alt_enzyme" placeholder="0.1" required>
+          <div class="info-pop" data-pop="alt"><strong>آنزیم ALT:</strong> آنزیم کبدی. افزایش آن می‌تواند به‌طور غیرمستقیم با عوامل خطر قلبی مرتبط باشد.</div>
+        </div>
+        <!-- 16 -->
+        <div class="field">
+          <label><span class="lbl-right">کلسترول
+            <button type="button" class="info-btn" data-tip="ch">?</button></span>
+            <span class="u">cholesterol</span></label>
+          <input type="number" step="any" name="cholesterol" placeholder="1.0" required>
+          <div class="info-pop" data-pop="ch"><strong>کلسترول:</strong> چربی خون. بالا بودن آن از مهم‌ترین عوامل خطر تصلب شرایین و سکته قلبی است.</div>
+        </div>
+        <!-- 17 -->
+        <div class="field">
+          <label><span class="lbl-right">هموگلوبین
+            <button type="button" class="info-btn" data-tip="hb">?</button></span>
+            <span class="u">hemoglobin</span></label>
+          <input type="number" step="any" name="hemoglobin" placeholder="0.5" required>
+          <div class="info-pop" data-pop="hb"><strong>هموگلوبین:</strong> پروتئین حمل اکسیژن خون. کم‌خونی می‌تواند قلب را تحت فشار بگذارد.</div>
+        </div>
+        <!-- 18 -->
+        <div class="field">
+          <label><span class="lbl-right">سن بیمار
+            <button type="button" class="info-btn" data-tip="age">?</button></span>
+            <span class="u">patient_age (سال)</span></label>
+          <input type="number" step="any" name="patient_age" placeholder="0.85" required>
+          <div class="info-pop" data-pop="age"><strong>سن بیمار:</strong> سن از مهم‌ترین عوامل خطر غیرقابل‌تغییر بیماری قلبی است.</div>
+        </div>
+        <!-- 19 -->
+        <div class="field">
+          <label><span class="lbl-right">سابقه سیگار
+            <button type="button" class="info-btn" data-tip="sm">?</button></span>
+            <span class="u">smoking_years (سال)</span></label>
+          <input type="number" step="any" name="smoking_years" placeholder="0.3" required>
+          <div class="info-pop" data-pop="sm"><strong>سابقه سیگار:</strong> تعداد سال‌های مصرف سیگار. سیگار یکی از قوی‌ترین عوامل خطر حمله قلبی است.</div>
+        </div>
+      </form>
+      <button type="submit" form="form" class="btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+        </svg>
+        تحلیل خطر حمله قلبی
+      </button>
+    </div>
+
+    <div class="result" id="result">
+      <div class="ph">
+        <span class="big">🫀</span>
+        پس از تکمیل پارامترها،<br>دکمه تحلیل را بزنید.
+      </div>
+    </div>
+  </div>
+
+  <footer>⚠️ این ابزار صرفاً جهت نمایش آموزشی درخت تصمیم است و جایگزین تشخیص پزشک نیست.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ============================================================
+   1) SCENE سه‌بعدی
+   ============================================================ */
+(function(){
+  const canvas = document.getElementById('bg3d');
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x1a2344, 0.045);
+
+  const camera = new THREE.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.1, 200);
+  camera.position.set(0, 0.6, 6.2);
+
+  function heartShape(){
+    const s = new THREE.Shape();
+    s.moveTo(0, 0.5);
+    s.bezierCurveTo(0, 0.5, -0.5, 1.6, -1.2, 1.2);
+    s.bezierCurveTo(-2.1, 0.7, -1.4, -0.3, 0, -1.1);
+    s.bezierCurveTo(1.4, -0.3, 2.1, 0.7, 1.2, 1.2);
+    s.bezierCurveTo(0.5, 1.6, 0, 0.5, 0, 0.5);
+    return s;
+  }
+
+  const heartGeo = new THREE.ExtrudeGeometry(heartShape(), {
+    depth: 0.55, bevelEnabled:true, bevelThickness:0.18, bevelSize:0.18, bevelSegments:8, curveSegments:24
+  });
+  heartGeo.center();
+
+  const heartMat = new THREE.MeshPhysicalMaterial({
+    color:0xff3d5e, metalness:0.45, roughness:0.2,
+    clearcoat:1, clearcoatRoughness:0.12,
+    emissive:0xff2a4d, emissiveIntensity:0.6,
+    transparent:true, opacity:0.95
+  });
+  const heart = new THREE.Mesh(heartGeo, heartMat);
+  heart.scale.setScalar(1.05);
+  heart.position.set(2.6, 0.4, -1.2);
+  heart.rotation.z = Math.PI;
+  scene.add(heart);
+
+  const wire = new THREE.Mesh(heartGeo, new THREE.MeshBasicMaterial({
+    color:0xffb3c1, wireframe:true, transparent:true, opacity:0.15
+  }));
+  wire.scale.setScalar(1.12);
+  wire.position.copy(heart.position);
+  wire.rotation.copy(heart.rotation);
+  scene.add(wire);
+
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(3.2, 0.02, 16, 200),
+    new THREE.MeshBasicMaterial({color:0x4ff0ff, transparent:true, opacity:0.4})
+  );
+  ring.position.set(2.6, 0.4, -1.2);
+  ring.rotation.x = Math.PI/2.3;
+  scene.add(ring);
+
+  const ring2 = ring.clone();
+  ring2.scale.setScalar(1.35);
+  ring2.material = new THREE.MeshBasicMaterial({color:0xff4d6d, transparent:true, opacity:0.22});
+  scene.add(ring2);
+
+  const pCount = 800;
+  const pGeo = new THREE.BufferGeometry();
+  const pos = new Float32Array(pCount*3);
+  const colors = new Float32Array(pCount*3);
+  for(let i=0;i<pCount;i++){
+    pos[i*3]   = (Math.random()-0.5)*26;
+    pos[i*3+1] = (Math.random()-0.5)*16;
+    pos[i*3+2] = (Math.random()-0.5)*20;
+    const c = Math.random() > 0.5 ? [0.6,0.8,1] : [1,0.7,0.8];
+    colors[i*3]=c[0]; colors[i*3+1]=c[1]; colors[i*3+2]=c[2];
+  }
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  pGeo.setAttribute('color', new THREE.BufferAttribute(colors,3));
+  const pMat = new THREE.PointsMaterial({
+    size:0.055, vertexColors:true, transparent:true, opacity:0.85,
+    blending:THREE.AdditiveBlending, depthWrite:false
+  });
+  const particles = new THREE.Points(pGeo, pMat);
+  scene.add(particles);
+
+  const grid = new THREE.GridHelper(44, 44, 0x3a4a80, 0x1e2a4a);
+  grid.position.y = -4;
+  grid.material.transparent = true;
+  grid.material.opacity = 0.4;
+  scene.add(grid);
+
+  scene.add(new THREE.AmbientLight(0x6070a0, 1.4));
+  const key = new THREE.PointLight(0xff4d6d, 2.4, 40); key.position.set(4,3,4); scene.add(key);
+  const rim = new THREE.PointLight(0x4ff0ff, 2.0, 40); rim.position.set(-5,-2,3); scene.add(rim);
+  const warm = new THREE.PointLight(0xb478ff, 1.5, 40); warm.position.set(0,-3,2); scene.add(warm);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(0,5,5); scene.add(fill);
+
+  const clock = new THREE.Clock();
+  function animate(){
+    requestAnimationFrame(animate);
+    const t = clock.getElapsedTime();
+    const beat = Math.abs(Math.sin(t*2.4))*0.5 + Math.abs(Math.sin(t*2.4+0.9))*0.2;
+    const pulse = 1 + beat*0.16;
+    heart.scale.setScalar(1.05*pulse);
+    wire.scale.setScalar(1.12*pulse);
+    heart.rotation.y = Math.sin(t*0.35)*0.35; wire.rotation.y = heart.rotation.y;
+    heart.rotation.x = Math.sin(t*0.25)*0.12; wire.rotation.x = heart.rotation.x;
+    heartMat.emissiveIntensity = 0.5 + beat*0.9;
+    ring.rotation.z += 0.003; ring2.rotation.z -= 0.002;
+    particles.rotation.y = t*0.03; particles.rotation.x = Math.sin(t*0.1)*0.05;
+    camera.position.x = Math.sin(t*0.18)*0.35;
+    camera.position.y = 0.6 + Math.sin(t*0.25)*0.12;
+    camera.lookAt(1.2, 0.3, -0.8);
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', ()=>{
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+})();
+
+/* ============================================================
+   2) DECISION T
