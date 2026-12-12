@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>پلتفرم سه‌بعدی ارزیابی خطر حمله قلبی</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Tahoma',sans-serif}
+  :root{
+    --glass:rgba(40,52,88,0.45);
+    --stroke:rgba(160,180,240,0.22);
+    --accent:#ff4d6d;
+    --accent2:#ff8fa3;
+    --cyan:#4ff0ff;
+    --green:#34e8b0;
+    --text:#f2f5ff;
+    --muted:#a8b4d4;
+  }
+  html,body{height:100%;overflow:hidden}
+  body{
+    background:
+      radial-gradient(circle at 20% 15%,#2a3a6e 0%,transparent 45%),
+      radial-gradient(circle at 85% 85%,#5a2a55 0%,transparent 45%),
+      radial-gradient(circle at 50% 50%,#1a2344 0%,#0f1428 60%,#080b18 100%);
+    color:var(--text);position:relative;
+  }
+
+  /* ===== 3D Canvas ===== */
+  #bg3d{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .glow-orb{position:fixed;border-radius:50%;filter:blur(100px);z-index:0;pointer-events:none;animation:float 14s ease-in-out infinite}
+  .orb1{width:460px;height:460px;background:rgba(255,77,109,0.28);top:-140px;right:-100px}
+  .orb2{width:400px;height:400px;background:rgba(79,240,255,0.20);bottom:-140px;left:-120px;animation-delay:-7s}
+  .orb3{width:320px;height:320px;background:rgba(180,120,255,0.18);top:40%;left:35%;animation-delay:-3s}
+  @keyframes float{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-25px)}}
+
+  /* ===== Full-screen layout ===== */
+  .wrap{
+    position:relative;z-index:2;
+    height:100vh;max-width:1280px;margin:0 auto;
+    padding:16px 24px;
+    display:flex;flex-direction:column;gap:12px;
+  }
+
+  header{text-align:center;flex-shrink:0}
+  .badge{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:5px 14px;border-radius:50px;
+    background:var(--glass);border:1px solid var(--stroke);
+    backdrop-filter:blur(14px);font-size:11.5px;color:var(--muted);
+    margin-bottom:8px;
+  }
+  .badge .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 12px var(--accent);animation:blink 1.6s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+
+  h1{
+    font-size:clamp(20px,2.6vw,30px);font-weight:900;line-height:1.2;
+    background:linear-gradient(120deg,#fff 15%,#ffb3c1 45%,#7ff5ff 90%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    letter-spacing:-.6px;
+  }
+  header p{color:var(--muted);margin-top:6px;font-size:12.5px}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;flex:1;min-height:0}
+  @media(max-width:900px){
+    html,body{overflow:auto}
+    .wrap{height:auto}
+    .grid{grid-template-columns:1fr}
+  }
+
+  /* ===== Glass card ===== */
+  .card{
+    background:var(--glass);border:1px solid var(--stroke);border-radius:22px;
+    backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+    box-shadow:0 20px 60px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);
+    padding:20px;position:relative;overflow:hidden;
+    display:flex;flex-direction:column;min-height:0;
+  }
+  .card::before{
+    content:'';position:absolute;inset:0;border-radius:22px;pointer-events:none;
+    background:linear-gradient(135deg,rgba(255,77,109,.12),transparent 45%,rgba(79,240,255,.10));
+  }
+  .card-head{display:flex;align-items:center;gap:11px;margin-bottom:14px;
+    padding-bottom:12px;border-bottom:1px solid var(--stroke);position:relative;z-index:1;flex-shrink:0}
+  .card-head .ic{
+    width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+    background:linear-gradient(135deg,rgba(255,77,109,.3),rgba(255,77,109,.08));
+    border:1px solid rgba(255,77,109,.4);font-size:18px;
+  }
+  .card-head h2{font-size:14.5px;font-weight:800}
+  .card-head small{display:block;color:var(--muted);font-weight:500;font-size:10.5px;margin-top:2px}
+
+  /* ===== Form ===== */
+  .fields{display:flex;flex-direction:column;gap:10px;position:relative;z-index:1;flex:1;min-height:0}
+  .field{display:flex;flex-direction:column;gap:5px;position:relative}
+  .field label{
+    font-size:12px;color:var(--muted);font-weight:700;
+    display:flex;justify-content:space-between;align-items:center;gap:8px;
+  }
+  .field label .u{color:var(--cyan);opacity:.85;font-weight:500;font-size:10.5px;
+    background:rgba(79,240,255,.1);padding:2px 7px;border-radius:6px;border:1px solid rgba(79,240,255,.2)}
+  .field .lbl-right{display:flex;align-items:center;gap:6px}
+
+  .info-btn{
+    width:18px;height:18px;border-radius:50%;
+    background:rgba(79,240,255,.15);border:1px solid rgba(79,240,255,.4);
+    color:var(--cyan);font-size:11px;font-weight:900;cursor:pointer;
+    display:grid;place-items:center;transition:.2s;flex-shrink:0;
+    font-family:serif;
+  }
+  .info-btn:hover{background:rgba(79,240,255,.3);transform:scale(1.1)}
+
+  .info-pop{
+    display:none;position:absolute;top:100%;right:0;left:0;
+    background:rgba(15,22,44,.97);border:1px solid rgba(79,240,255,.35);
+    border-radius:11px;padding:11px 13px;font-size:11.5px;line-height:1.75;
+    color:#d8e2ff;margin-top:6px;z-index:10;
+    box-shadow:0 10px 30px rgba(0,0,0,.6);
+    backdrop-filter:blur(10px);
+  }
+  .info-pop.show{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .info-pop strong{color:var(--cyan)}
+
+  .field input{
+    background:rgba(12,18,36,.75);border:1px solid var(--stroke);border-radius:10px;
+    padding:9px 12px;color:var(--text);font-size:13.5px;outline:none;transition:.22s;
+  }
+  .field input:focus{
+    border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,77,109,.2),0 0 18px rgba(255,77,109,.3);
+    background:rgba(20,28,52,.9);
+  }
+  .field input::placeholder{color:#5a6688}
+
+  .btn{
+    position:relative;z-index:1;width:100%;margin-top:auto;padding:12px;border:none;
+    border-radius:12px;cursor:pointer;font-size:14.5px;font-weight:800;color:#fff;
+    background:linear-gradient(135deg,#ff4d6d,#ff6b88 50%,#ff9fb2);
+    box-shadow:0 8px 26px rgba(255,77,109,.45),inset 0 1px 0 rgba(255,255,255,.3);
+    display:flex;align-items:center;justify-content:center;gap:9px;transition:.25s;
+    letter-spacing:.2px;flex-shrink:0;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(255,77,109,.6)}
+  .btn:active{transform:translateY(0)}
+  .btn svg{width:18px;height:18px}
+
+  /* ===== Result ===== */
+  .result{
+    border-radius:22px;padding:24px 22px;text-align:center;
+    flex:1;min-height:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+    background:var(--glass);border:1px solid var(--stroke);
+    backdrop-filter:blur(22px);transition:.5s;position:relative;overflow:hidden;
+  }
+  .result.high{border-color:rgba(255,77,109,.6);background:linear-gradient(160deg,rgba(255,77,109,.18),rgba(40,52,88,.5))}
+  .result.low{border-color:rgba(52,232,176,.55);background:linear-gradient(160deg,rgba(52,232,176,.15),rgba(40,52,88,.5))}
+
+  .res-icon{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;font-size:42px;
+    background:rgba(79,240,255,.1);border:1px solid var(--stroke)}
+  .result.high .res-icon{background:rgba(255,77,109,.15);animation:beat 1.3s infinite}
+  .result.low .res-icon{background:rgba(52,232,176,.15)}
+  @keyframes beat{0%,100%{transform:scale(1)}25%{transform:scale(1.12)}40%{transform:scale(1)}60%{transform:scale(1.08)}}
+
+  .res-title{font-size:23px;font-weight:900;letter-spacing:-.5px}
+  .result.high .res-title{color:var(--accent2)}
+  .result.low .res-title{color:var(--green)}
+  .res-sub{color:var(--muted);font-size:12.5px;line-height:1.8;max-width:340px}
+
+  .ph{color:var(--muted);font-size:13px;line-height:1.9;text-align:center}
+  .ph .big{font-size:46px;opacity:.45;display:block;margin-bottom:8px}
+
+  /* Risk meter — RTL: کم‌خطر راست، پرخطر چپ */
+  .meter{margin-top:10px;width:100%;max-width:320px}
+  .meter .lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px}
+  .bar{height:9px;border-radius:8px;position:relative;overflow:hidden;
+    background:linear-gradient(270deg,#34e8b0,#ffd23a,#ff4d6d)}
+  .bar .fill{position:absolute;inset:0;background:rgba(15,22,44,.88);border-radius:8px;
+    transform-origin:right;transition:transform .9s ease}
+
+  footer{text-align:center;color:#6a7898;font-size:11px;flex-shrink:0;padding-top:2px}
+</style>
+</head>
+<body>
+
+<canvas id="bg3d"></canvas>
+<div class="glow-orb orb1"></div>
+<div class="glow-orb orb2"></div>
+<div class="glow-orb orb3"></div>
+
+<div class="wrap">
+  <header>
+    <div class="badge"><span class="dot"></span> موتور تحلیل مبتنی بر درخت تصمیم بالینی</div>
+    <h1>پلتفرم سه‌بعدی ارزیابی خطر حمله قلبی</h1>
+    <p>فقط ۴ پارامتر کلیدی کافی است تا مسیر اصلی تصمیم‌گیری ارزیابی شود.</p>
+  </header>
+
+  <div class="grid">
+    <!-- INPUT -->
+    <div class="card">
+      <div class="card-head">
+        <div class="ic">🫀</div>
+        <div>
+          <h2>پارامترهای کلیدی بالینی</h2>
+          <small>روی آیکون <b>؟</b> هر فیلد بزنید تا توضیح آن را ببینید</small>
+        </div>
+      </div>
+
+      <form id="form" class="fields">
+        <div class="field">
+          <label>
+            <span class="lbl-right">وارونگی موج T
+              <button type="button" class="info-btn" data-tip="t">?</button>
+            </span>
+            <span class="u">t_wave_inversion</span>
+          </label>
+          <input type="number" step="any" name="t_wave_inversion" placeholder="مثال: 0.45" required>
+          <div class="info-pop" data-pop="t">
+            <strong>وارونگی موج T چیست؟</strong><br>
+            در نوار قلب (ECG)، موج T نمایانگر مرحله بازگشت قلب به حالت استراحت است. وقتی این موج به‌جای بالا بودن، <b>معکوس (رو به پایین)</b> شود، «وارونگی موج T» رخ داده که می‌تواند نشانه کمبود خون در عضله قلب باشد. مقدار عددی این پارامتر شدت این وارونگی را نشان می‌دهد.
+          </div>
+        </div>
+
+        <div class="field">
+          <label>
+            <span class="lbl-right">فاصله QT
+              <button type="button" class="info-btn" data-tip="q">?</button>
+            </span>
+            <span class="u">qt_interval (ms)</span>
+          </label>
+          <input type="number" step="any" name="qt_interval" placeholder="مثال: 420" required>
+          <div class="info-pop" data-pop="q">
+            <strong>فاصله QT چیست؟</strong><br>
+            فاصله زمانی بین شروع موج Q تا پایان موج T در نوار قلب است (بر حسب میلی‌ثانیه). این فاصله نشان می‌دهد قلب چقدر برای یک بار انقباض و استراحت کامل زمان می‌گذارد. <b>QT طولانی‌تر از حد نرمال</b> می‌تواند خطر آریتمی (ضربان نامنظم) را افزایش دهد.
+          </div>
+        </div>
+
+        <div class="field">
+          <label>
+            <span class="lbl-right">نسبت LF/HF
+              <button type="button" class="info-btn" data-tip="l">?</button>
+            </span>
+            <span class="u">lf_hf_ratio</span>
+          </label>
+          <input type="number" step="any" name="lf_hf_ratio" placeholder="مثال: 2.0" required>
+          <div class="info-pop" data-pop="l">
+            <strong>نسبت LF/HF چیست؟</strong><br>
+            این نسبت از تحلیل تغییرپذیری ضربان قلب (HRV) به دست می‌آید. <b>LF</b> (فرکانس پایین) و <b>HF</b> (فرکانس بالا) دو مؤلفه سیستم عصبی خودکار قلب هستند. نسبت بالای LF/HF نشان‌دهنده <b>غلبه سیستم سمپاتیک (فشار و استرس)</b> است که با خطر قلبی مرتبط است.
+          </div>
+        </div>
+
+        <div class="field">
+          <label>
+            <span class="lbl-right">دامنه موج P
+              <button type="button" class="info-btn" data-tip="p">?</button>
+            </span>
+            <span class="u">p_wave_amplitude</span>
+          </label>
+          <input type="number" step="any" name="p_wave_amplitude" placeholder="مثال: 0.15" required>
+          <div class="info-pop" data-pop="p">
+            <strong>دامنه موج P چیست؟</strong><br>
+            موج P در نوار قلب، <b>فعالیت الکتریکی دهلیزها</b> (اتاقک‌های بالایی قلب) را نشان می‌دهد. دامنه (ارتفاع) این موج اگر بیش از حد بزرگ باشد، می‌تواند نشانه <b>بزرگ شدن دهلیز چپ</b> یا مشکلات دریچه‌ای باشد. مقدار عددی این پارامتر ارتفاع موج P را بیان می‌کند.
+          </div>
+        </div>
+
+        <button type="submit" class="btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+          </svg>
+          تحلیل خطر حمله قلبی
+        </button>
+      </form>
+    </div>
+
+    <!-- RESULT -->
+    <div class="result" id="result">
+      <div class="ph">
+        <span class="big">🫀</span>
+        پس از تکمیل ۴ پارامتر کلیدی،<br>دکمه تحلیل را بزنید.
+      </div>
+    </div>
+  </div>
+
+  <footer>⚠️ این ابزار صرفاً جهت نمایش آموزشی درخت تصمیم است و جایگزین تشخیص پزشک نیست.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ============================================================
+   1) SCENE سه‌بعدی — روشن‌تر و گرم‌تر
+   ============================================================ */
+(function(){
+  const canvas = document.getElementById('bg3d');
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x1a2344, 0.045);
+
+  const camera = new THREE.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.1, 200);
+  camera.position.set(0, 0.6, 6.2);
+
+  function heartShape(){
+    const s = new THREE.Shape();
+    s.moveTo(0, 0.5);
+    s.bezierCurveTo(0, 0.5, -0.5, 1.6, -1.2, 1.2);
+    s.bezierCurveTo(-2.1, 0.7, -1.4, -0.3, 0, -1.1);
+    s.bezierCurveTo(1.4, -0.3, 2.1, 0.7, 1.2, 1.2);
+    s.bezierCurveTo(0.5, 1.6, 0, 0.5, 0, 0.5);
+    return s;
+  }
+
+  const heartGeo = new THREE.ExtrudeGeometry(heartShape(), {
+    depth: 0.55, bevelEnabled:true, bevelThickness:0.18, bevelSize:0.18, bevelSegments:8, curveSegments:24
+  });
+  heartGeo.center();
+
+  const heartMat = new THREE.MeshPhysicalMaterial({
+    color:0xff3d5e, metalness:0.45, roughness:0.2,
+    clearcoat:1, clearcoatRoughness:0.12,
+    emissive:0xff2a4d, emissiveIntensity:0.6,
+    transparent:true, opacity:0.95
+  });
+  const heart = new THREE.Mesh(heartGeo, heartMat);
+  heart.scale.setScalar(1.05);
+  heart.position.set(2.6, 0.4, -1.2);
+  heart.rotation.z = Math.PI;
+  scene.add(heart);
+
+  const wire = new THREE.Mesh(heartGeo, new THREE.MeshBasicMaterial({
+    color:0xffb3c1, wireframe:true, transparent:true, opacity:0.15
+  }));
+  wire.scale.setScalar(1.12);
+  wire.position.copy(heart.position);
+  wire.rotation.copy(heart.rotation);
+  scene.add(wire);
+
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(3.2, 0.02, 16, 200),
+    new THREE.MeshBasicMaterial({color:0x4ff0ff, transparent:true, opacity:0.4})
+  );
+  ring.position.set(2.6, 0.4, -1.2);
+  ring.rotation.x = Math.PI/2.3;
+  scene.add(ring);
+
+  const ring2 = ring.clone();
+  ring2.scale.setScalar(1.35);
+  ring2.material = new THREE.MeshBasicMaterial({color:0xff4d6d, transparent:true, opacity:0.22});
+  scene.add(ring2);
+
+  const pCount = 800;
+  const pGeo = new THREE.BufferGeometry();
+  const pos = new Float32Array(pCount*3);
+  const colors = new Float32Array(pCount*3);
+  for(let i=0;i<pCount;i++){
+    pos[i*3]   = (Math.random()-0.5)*26;
+    pos[i*3+1] = (Math.random()-0.5)*16;
+    pos[i*3+2] = (Math.random()-0.5)*20;
+    const c = Math.random() > 0.5 ? [0.6,0.8,1] : [1,0.7,0.8];
+    colors[i*3] = c[0]; colors[i*3+1] = c[1]; colors[i*3+2] = c[2];
+  }
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  pGeo.setAttribute('color', new THREE.BufferAttribute(colors,3));
+  const pMat = new THREE.PointsMaterial({
+    size:0.055, vertexColors:true, transparent:true, opacity:0.85,
+    blending:THREE.AdditiveBlending, depthWrite:false
+  });
+  const particles = new THREE.Points(pGeo, pMat);
+  scene.add(particles);
+
+  const grid = new THREE.GridHelper(44, 44, 0x3a4a80, 0x1e2a4a);
+  grid.position.y = -4;
+  grid.material.transparent = true;
+  grid.material.opacity = 0.4;
+  scene.add(grid);
+
+  scene.add(new THREE.AmbientLight(0x6070a0, 1.4));
+  const key = new THREE.PointLight(0xff4d6d, 2.4, 40); key.position.set(4,3,4); scene.add(key);
+  const rim = new THREE.PointLight(0x4ff0ff, 2.0, 40); rim.position.set(-5,-2,3); scene.add(rim);
+  const warm = new THREE.PointLight(0xb478ff, 1.5, 40); warm.position.set(0,-3,2); scene.add(warm);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(0,5,5); scene.add(fill);
+
+  const clock = new THREE.Clock();
+  function animate(){
+    requestAnimationFrame(animate);
+    const t = clock.getElapsedTime();
+    const beat = Math.abs(Math.sin(t*2.4)) * 0.5 + Math.abs(Math.sin(t*2.4 + 0.9))*0.2;
+    const pulse = 1 + beat*0.16;
+    heart.scale.setScalar(1.05 * pulse);
+    wire.scale.setScalar(1.12 * pulse);
+    heart.rotation.y = Math.sin(t*0.35)*0.35;
+    wire.rotation.y = heart.rotation.y;
+    heart.rotation.x = Math.sin(t*0.25)*0.12;
+    wire.rotation.x = heart.rotation.x;
+    heartMat.emissiveIntensity = 0.5 + beat*0.9;
+    ring.rotation.z += 0.003;
+    ring2.rotation.z -= 0.002;
+    particles.rotation.y = t*0.03;
+    particles.rotation.x = Math.sin(t*0.1)*0.05;
+    camera.position.x = Math.sin(t*0.18)*0.35;
+    camera.position.y = 0.6 + Math.sin(t*0.25)*0.12;
+    camera.lookAt(1.2, 0.3, -0.8);
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', ()=>{
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+})();
+
+/* ============================================================
+   2) DECISION TREE — ۴ گره اصلی
+   ============================================================ */
+function N(feature, threshold, left, right, result=null){
+  return {feature, threshold, left, right, result};
+}
+
+const tree = N('t_wave_inversion', 0.442,
+  N('qt_interval', 424.122,
+    N('lf_hf_ratio', 1.983,
+      N('p_wave_amplitude', 0.132,
+        null, null, 1,
+        N('p_wave_amplitude', 0.217, null, null, 0, null, null, 1)
+      ),
+      null, null, 1
+    ),
+    N('lf_hf_ratio', 1.983,
+      N('p_wave_amplitude', 0.188, null, null, 1, null, null, 1),
+      null, null, 1
+    )
+  ),
+  N('qt_interval', 409.578,
+    N('lf_hf_ratio', 2.034,
+      N('p_wave_amplitude', 0.128, null, null, 0, null, null, 0),
+      null, null, 1
+    ),
+    N('qt_interval', 443.926,
+      N('lf_hf_ratio', 2.194,
+        N('p_wave_amplitude', 0.172, null, null, 0, null, null, 0),
+        N('lf_hf_ratio', 2.615, null, null, 1, null, null, 1)
+      ),
+      N('lf_hf_ratio', 2.128, null, null, 1, null, null, 1)
+    )
+  )
+);
+
+/* ============================================================
+   3) UI
+   ============================================================ */
+const form = document.getElementById('form');
+const resultBox = document.getElementById('result');
+
+// info popovers
+document.querySelectorAll('.info-btn').forEach(btn=>{
+  btn.addEventListener('click', e=>{
+    e.preventDefault();
+    const tip = btn.dataset.tip;
+    document.querySelectorAll('.info-pop').forEach(p=>{
+      if(p.dataset.pop !== tip) p.classList.remove('show');
+    });
+    const pop = document.querySelector(`.info-pop[data-pop="${tip}"]`);
+    pop.classList.toggle('show');
+  });
+});
+document.addEventListener('click', e=>{
+  if(!e.target.closest('.field')) {
+    document.querySelectorAll('.info-pop').forEach(p=>p.classList.remove('show'));
+  }
+});
+
+function evaluate(node, f){
+  if(node.result !== null && node.result !== undefined) return node.result;
+  const v = f[node.feature];
+  return v <= node.threshold ? evaluate(node.left, f) : evaluate(node.right, f);
+}
+
+form.addEventListener('submit', e=>{
+  e.preventDefault();
+  const fd = new FormData(form);
+  const f = {};
+  for(const k of ['t_wave_inversion','qt_interval','lf_hf_ratio','p_wave_amplitude']){
+    f[k] = parseFloat(fd.get(k));
+    if(isNaN(f[k])) return;
+  }
+  const risk = evaluate(tree, f);
+
+  resultBox.className = 'result ' + (risk === 1 ? 'high' : 'low');
+
+  // نوار RTL: راست = کم‌خطر، چپ = پرخطر
+  // fill از سمت راست رشد می‌کند؛ scaleX(1) = کل نوار پوشیده (یعنی کم‌خطر)
+  // scaleX(0.15) = فقط ۱۵٪ از سمت راست پوشیده (یعنی تقریباً پرخطر)
+  const fillScale = risk === 1 ? 0.18 : 0.85;
+
+  resultBox.innerHTML = `
+    <div class="res-icon">${risk === 1 ? '❤️‍🔥' : '💚'}</div>
+    <div class="res-title">${risk === 1 ? 'خطر بالا' : 'خطر پایین'}</div>
+    <div class="res-sub">
+      ${risk === 1
+        ? 'الگوی پارامترهای شما با مسیرهای پرخطر درخت تصمیم مطابقت دارد. توصیه می‌شود بررسی بالینی دقیق‌تر انجام شود.'
+        : 'الگوی پارامترهای شما در محدوده کم‌خطر درخت تصمیم قرار دارد.'}
+    </div>
+    <div class="meter">
+      <div class="lbl"><span>کم‌خطر</span><span>پرخطر</span></div>
+      <div class="bar">
+        <div class="fill" style="transform:scaleX(${fillScale})"></div>
+      </div>
+    </div>
+  `;
+});
+</script>
+</body>
+</html>
